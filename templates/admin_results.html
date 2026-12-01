@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Publish Results - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">EMP Admin</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_courses') }}">Courses</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_exams') }}">Examinations</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_examiners') }}">Examiners</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_students') }}">Students</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_bookings') }}">Slots & Bookings</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('admin_results') }}">Results</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Admin)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <h3 class="mb-3">Publish Examination Results</h3>
+        <table class="table table-bordered bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>Exam ID</th>
+                    <th>Course</th>
+                    <th>Examination</th>
+                    <th>Examiner</th>
+                    <th>Result Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exam in exams %}
+                <tr>
+                    <td>{{ exam.exam_id }}</td>
+                    <td>{{ exam.course.course_code }}</td>
+                    <td>{{ exam.examination_name }}</td>
+                    <td>{{ exam.examiner.name }}</td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if exam.results_published else 'warning text-dark' }}">
+                            {{ 'Published' if exam.results_published else 'Not Published' }}
+                        </span>
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin_publish_results', exam_id=exam.exam_id) }}" class="d-inline">
+                            <button type="submit"
+                                class="btn btn-sm btn-{{ 'secondary' if exam.results_published else 'success' }}">
+                                {{ 'Unpublish Results' if exam.results_published else 'Publish Results' }}
+                            </button>
+                        </form>
+                        <a href="{{ url_for('admin_results', exam_id=exam.exam_id) }}#student-results"
+                            class="btn btn-sm btn-outline-primary ms-1">
+                            View Results
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center">No examinations found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <hr class="my-5">
+
+        <div id="student-results" class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="mb-0">Student Examination Results</h3>
+                <small class="text-muted">Sorted by marks in descending order</small>
+            </div>
+            {% if selected_exam_id %}
+            <a href="{{ url_for('admin_results') }}#student-results" class="btn btn-sm btn-outline-secondary">Show All Examinations</a>
+            {% endif %}
+        </div>
+
+        <!-- Filter by Examination -->
+        <div class="card mb-3">
+            <div class="card-body py-2">
+                <form method="GET" action="{{ url_for('admin_results') }}#student-results" class="row g-2 align-items-center">
+                    <div class="col-auto">
+                        <label class="col-form-label fw-bold">Filter by Exam:</label>
+                    </div>
+                    <div class="col-md-5">
+                        <select name="exam_id" class="form-select form-select-sm">
+                            <option value="">All Examinations</option>
+                            {% for ex in exams %}
+                            <option value="{{ ex.exam_id }}" {% if selected_exam_id == ex.exam_id %}selected{% endif %}>
+                                #{{ ex.exam_id }} - {{ ex.course.course_code }}: {{ ex.examination_name }} (Max: {{ ex.maximum_marks }})
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-auto">
+                        <button type="submit" class="btn btn-sm btn-primary">Filter</button>
+                        <a href="{{ url_for('admin_results') }}#student-results" class="btn btn-sm btn-secondary">Reset</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <table class="table table-bordered bg-white align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 60px;">Rank</th>
+                    <th>Student Name</th>
+                    <th>Roll No</th>
+                    <th>Examination</th>
+                    <th>Marks Obtained</th>
+                    <th>Percentage</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in student_results %}
+                <tr>
+                    <td>
+                        {% if b.evaluated %}
+                        <span class="badge bg-{{ 'warning text-dark' if loop.index == 1 else ('secondary' if loop.index <= 3 else 'light text-dark border') }}">
+                            #{{ loop.index }}
+                        </span>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td><strong>{{ b.student.name }}</strong><br><small class="text-muted">{{ b.student.email }}</small></td>
+                    <td>{{ b.student.roll_no or '-' }}</td>
+                    <td>
+                        {{ b.slot.examination.course.course_code }} - {{ b.slot.examination.examination_name }}<br>
+                        <small class="text-muted">Examiner: {{ b.slot.examiner.name }}</small>
+                    </td>
+                    <td>
+                        {% if b.evaluated %}
+                        <span class="fs-6 fw-bold text-success">{{ b.total_marks }}</span> / {{ b.slot.examination.maximum_marks }}
+                        {% else %}
+                        <span class="text-muted">Not Evaluated</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if b.evaluated and b.slot.examination.maximum_marks > 0 %}
+                        <strong>{{ ((b.total_marks / b.slot.examination.maximum_marks) * 100)|round(1) }}%</strong>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if b.evaluated else 'secondary' }}">
+                            {{ 'Evaluated' if b.evaluated else 'Pending' }}
+                        </span>
+                        <br>
+                        <span class="badge bg-{{ 'info text-dark' if b.slot.examination.results_published else 'light text-muted border' }}">
+                            {{ 'Published' if b.slot.examination.results_published else 'Unpublished' }}
+                        </span>
+                    </td>
+                    <td>{{ b.remarks or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center text-muted py-4">No student examination results found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>

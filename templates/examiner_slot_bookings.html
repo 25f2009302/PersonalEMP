@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Booked Students - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('examiner_dashboard') }}">EMP Examiner</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('examiner_dashboard') }}">Dashboard</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Examiner)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>Booked Students - {{ slot.examination.examination_name }} ({{ slot.date }} {{ slot.start_time }})</h3>
+            <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-secondary btn-sm">Back</a>
+        </div>
+
+        <table class="table table-bordered bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Student Name</th>
+                    <th>Roll No</th>
+                    <th>Email</th>
+                    <th>Status</th>
+                    <th>Marks</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>{{ b.booking_id }}</td>
+                    <td>{{ b.student.name }}</td>
+                    <td>{{ b.student.roll_no or '-' }}</td>
+                    <td>{{ b.student.email }}</td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if b.evaluated else 'warning text-dark' }}">
+                            {{ 'Evaluated' if b.evaluated else 'Pending' }}
+                        </span>
+                    </td>
+                    <td>{{ b.total_marks if b.evaluated else '-' }} / {{ slot.examination.maximum_marks }}</td>
+                    <td>
+                        <a href="{{ url_for('examiner_evaluate', booking_id=b.booking_id) }}"
+                            class="btn btn-sm btn-primary">
+                            {{ 'Edit Evaluation' if b.evaluated else 'Evaluate' }}
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center">No students have booked this slot yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>

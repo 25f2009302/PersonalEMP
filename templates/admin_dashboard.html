@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">EMP Admin</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active"
+                            href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_courses') }}">Courses</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_exams') }}">Examinations</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_examiners') }}">Examiners</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_students') }}">Students</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_bookings') }}">Slots & Bookings</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_results') }}">Results</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Admin)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <h3 class="mb-3">Admin Dashboard</h3>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-2">
+                <div class="card text-center border-primary">
+                    <div class="card-body">
+                        <h6>Courses</h6>
+                        <h3>{{ stats.courses }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-success">
+                    <div class="card-body">
+                        <h6>Examinations</h6>
+                        <h3>{{ stats.exams }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-info">
+                    <div class="card-body">
+                        <h6>Examiners</h6>
+                        <h3>{{ stats.examiners }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-warning">
+                    <div class="card-body">
+                        <h6>Students Registered</h6>
+                        <h3>{{ stats.students }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-secondary">
+                    <div class="card-body">
+                        <h6>Total Slots Created</h6>
+                        <h3>{{ stats.slots }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-dark">
+                    <div class="card-body">
+                        <h6>Bookings Done</h6>
+                        <h3>{{ stats.bookings }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-dark text-white">Global Search (Students, Examiners, Examinations, Bookings)
+            </div>
+            <div class="card-body">
+                <form method="GET" class="row g-2">
+                    <div class="col-md-3">
+                        <select name="type" class="form-select">
+                            <option value="exam" {% if search_type=='exam' %}selected{% endif %}>Examination (Name / ID)
+                            </option>
+                            <option value="student" {% if search_type=='student' %}selected{% endif %}>Student (Name /
+                                Roll / ID)</option>
+                            <option value="examiner" {% if search_type=='examiner' %}selected{% endif %}>Examiner (Name
+                                / ID)</option>
+                            <option value="booking" {% if search_type=='booking' %}selected{% endif %}>Booking (ID /
+                                Student)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-7">
+                        <input type="text" name="q" value="{{ q }}" class="form-control"
+                            placeholder="Enter name or ID...">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">Search</button>
+                    </div>
+                </form>
+
+                {% if q %}
+                <hr>
+                <h6>Search Results ({{ results|length }})</h6>
+                {% if results %}
+                <table class="table table-bordered table-sm mt-2">
+                    <thead class="table-light">
+                        <tr>
+                            <th>ID</th>
+                            <th>Details</th>
+                            <th>Status / Info</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in results %}
+                        <tr>
+                            <td>{% if search_type == 'student' %}{{ item.id }}
+                                {% elif search_type == 'examiner' %}{{ item.examiner_id }}
+                                {% elif search_type == 'exam' %}{{ item.exam_id }}
+                                {% elif search_type == 'booking' %}{{ item.booking_id }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if search_type == 'student' %}
+                                {{ item.name }} ({{ item.email }})
+                                {% elif search_type == 'examiner' %}
+                                {{ item.name }} ({{ item.user.email }})
+                                {% elif search_type == 'exam' %}
+                                {{ item.examination_name }} - Course: {{ item.course.course_code }}
+                                {% elif search_type == 'booking' %}
+                                Student: {{ item.student.name }} | Exam: {{ item.slot.examination.examination_name }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if search_type == 'student' %}
+                                Roll: {{ item.roll_no or '-' }} | Dept: {{ item.department or '-' }}
+                                {% elif search_type == 'examiner' %}
+                                {{ item.status }}
+                                {% elif search_type == 'exam' %}
+                                {{ item.status }} | Date: {{ item.exam_date }}
+                                {% elif search_type == 'booking' %}
+                                {{ item.status }} | Slot: {{ item.slot.date }} {{ item.slot.start_time }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted mb-0">No matching records found.</p>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ url_for('admin_courses') }}" class="btn btn-outline-primary">Manage Courses</a>
+            <a href="{{ url_for('admin_exams') }}" class="btn btn-outline-success">Manage Examinations & Rubrics</a>
+            <a href="{{ url_for('admin_examiners') }}" class="btn btn-outline-info">Manage Examiners</a>
+            <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-dark">View All Slots & Bookings</a>
+        </div>
+    </div>
+</body>
+
+</html>

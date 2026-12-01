@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Examination Slots - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('examiner_dashboard') }}">EMP Examiner</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('examiner_dashboard') }}">Dashboard</a>
+                    </li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Examiner)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h3>Manage Slots: {{ exam.examination_name }}</h3>
+            <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-secondary btn-sm">Back to Dashboard</a>
+        </div>
+
+        {% if allowed %}
+        <div class="card mb-4">
+            <div class="card-header bg-dark text-white">Create Examination Slot</div>
+            <div class="card-body">
+                <form method="POST" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Date</label>
+                        <input type="date" name="date" value="{{ exam.exam_date }}" class="form-control" readonly
+                            required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Start Time</label>
+                        <input type="time" name="start_time" class="form-control" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Maximum Student Capacity</label>
+                        <input type="number" name="maximum_student_capacity" value="1" min="1" class="form-control"
+                            required>
+                        <small class="text-muted">End time is calculated using the {{ exam.duration }}-minute duration
+                            when the slot is saved.</small>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-success">Create Slot</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-warning">
+            Slot creation is currently closed for this examination (Period: {{ exam.slot_creation_start_date }} to {{
+            exam.slot_creation_end_date }}).
+        </div>
+        {% endif %}
+
+        <table class="table table-bordered bg-white align-middle">
+            <thead class="table-dark">
+                <tr>
+                    <th>Slot ID</th>
+                    <th>Date</th>
+                    <th>Start Time</th>
+                    <th>End Time</th>
+                    <th>Seats (Avail/Max)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                {% set display_status = s.status if s.status in ['Cancelled', 'Completed'] else
+                    ('Full' if s.available_seats <= 0 else 'Available') %}
+                <tr>
+                    <td>{{ s.slot_id }}</td>
+                    {% if not booking_started and s.available_seats == s.maximum_student_capacity and display_status ==
+                    'Available' %}
+                    <form method="POST" action="{{ url_for('examiner_update_slot', slot_id=s.slot_id) }}">
+                        <td><input type="date" name="date" value="{{ exam.exam_date }}"
+                                class="form-control form-control-sm" readonly>
+                        </td>
+                        <td><input type="time" name="start_time" value="{{ s.start_time }}"
+                                class="form-control form-control-sm"></td>
+                        <td>{{ s.end_time }}<small class="text-muted d-block">Recalculated on update</small></td>
+                        <td><input type="number" name="maximum_student_capacity"
+                                value="{{ s.maximum_student_capacity }}" min="1" class="form-control form-control-sm">
+                        </td>
+                        <td>{{ display_status }}</td>
+                        <td>
+                            <button type="submit" class="btn btn-sm btn-warning">Update</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('examiner_delete_slot', slot_id=s.slot_id) }}"
+                        class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                    </form>
+                    </td>
+                    {% else %}
+                    <td>{{ s.date }}</td>
+                    <td>{{ s.start_time }}</td>
+                    <td>{{ s.end_time }}</td>
+                    <td>{{ s.available_seats }} / {{ s.maximum_student_capacity }}</td>
+                    <td>{{ display_status }}</td>
+                    <td>
+                        <a href="{{ url_for('examiner_slot_bookings', slot_id=s.slot_id) }}"
+                            class="btn btn-sm btn-info">View Students</a>
+                        {% if display_status in ['Available', 'Full'] %}
+                        <form method="POST" action="{{ url_for('examiner_cancel_slot', slot_id=s.slot_id) }}"
+                            class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Slot</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center">No slots created for this examination.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>

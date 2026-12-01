@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('student_dashboard') }}">EMP Student</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('student_dashboard') }}">Dashboard
+                            & Exams</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('student_bookings') }}">My Bookings</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('student_results') }}">Results &
+                            Feedback</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('student_profile') }}">Profile</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Student)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <h3 class="mb-3">Student Dashboard</h3>
+
+        <!-- Summary Cards covering all 5 required Student Dashboard items -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-2">
+                <div class="card text-center border-primary">
+                    <div class="card-body">
+                        <h6>Available Exams</h6>
+                        <h3>{{ exams|length }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center border-info">
+                    <div class="card-body">
+                        <h6>Available Exam Slots</h6>
+                        <h3>{{ available_slots_count }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-warning">
+                    <div class="card-body">
+                        <h6>Upcoming Exams</h6>
+                        <h3>{{ upcoming_bookings|length }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <div class="card text-center border-success">
+                    <div class="card-body">
+                        <h6>Booked Slots</h6>
+                        <h3>{{ active_bookings|length }}</h3>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div class="card text-center border-dark">
+                    <div class="card-body">
+                        <h6>Published Results</h6>
+                        <h3>{{ published_results_count }}</h3>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Upcoming Examination Schedule -->
+        {% if upcoming_bookings %}
+        <div class="card mb-4 border-warning">
+            <div class="card-header bg-warning text-dark"><strong>Upcoming Examination Schedule</strong></div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Course</th>
+                            <th>Examination</th>
+                            <th>Slot Date</th>
+                            <th>Time</th>
+                            <th>Examiner</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for ub in upcoming_bookings %}
+                        <tr>
+                            <td>{{ ub.slot.examination.course.course_code }}</td>
+                            <td>{{ ub.slot.examination.examination_name }}</td>
+                            <td>{{ ub.slot.date }}</td>
+                            <td>{{ ub.slot.start_time }} - {{ ub.slot.end_time }}</td>
+                            <td>{{ ub.slot.examiner.name }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Search and Filter Examinations -->
+        <div class="card mb-4">
+            <div class="card-body">
+                <form method="GET" class="row g-2">
+                    <div class="col-md-6">
+                        <input type="text" name="q" value="{{ q }}" class="form-control"
+                            placeholder="Search examinations by exam name, course code or course name...">
+                    </div>
+                    <div class="col-md-4">
+                        <select name="exam_type" class="form-select">
+                            <option value="">All Examination Types</option>
+                            {% for t in ['Viva', 'Practical', 'Project Demo', 'Assessment'] %}
+                            <option value="{{ t }}" {% if exam_type==t %}selected{% endif %}>{{ t }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100">Search & Filter</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Available Examinations & Slot Booking -->
+        {% for exam in exams %}
+        <div class="card mb-3 shadow-sm">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <strong>{{ exam.examination_name }}</strong> ({{ exam.course.course_code }} - {{
+                    exam.course.course_name }})
+                    <span class="badge bg-secondary ms-2">{{ exam.examination_type }}</span>
+                </div>
+                <div>
+                    <small class="text-muted">Exam Date: {{ exam.exam_date }} | Booking: {{ exam.slot_booking_start_date
+                        }} to {{ exam.slot_booking_end_date }}</small>
+                </div>
+            </div>
+            <div class="card-body">
+                {% if exam.exam_id in booked_exam_ids %}
+                <div class="alert alert-success mb-0">You have already booked a slot for this examination. View details
+                    in <a href="{{ url_for('student_bookings') }}">My Bookings</a>.</div>
+                {% elif not exam_booking_allowed[exam.exam_id] %}
+                <div class="alert alert-secondary mb-0">Slot booking is currently closed for this examination.</div>
+                {% else %}
+                {% if exam.slots %}
+                <table class="table table-sm table-bordered mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>Start Time</th>
+                            <th>End Time</th>
+                            <th>Examiner</th>
+                            <th>Available Seats</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for slot in exam.slots %}
+                        <tr>
+                            <td>{{ slot.date }}</td>
+                            <td>{{ slot.start_time }}</td>
+                            <td>{{ slot.end_time }}</td>
+                            <td>{{ slot.examiner.name }}</td>
+                            <td>{{ slot.available_seats }} / {{ slot.maximum_student_capacity }}</td>
+                            <td>
+                                {% if slot.available_seats > 0 and slot.status == 'Available' %}
+                                <form method="POST" action="{{ url_for('student_book_slot', slot_id=slot.slot_id) }}">
+                                    <button type="submit" class="btn btn-sm btn-primary">Book Slot</button>
+                                </form>
+                                {% else %}
+                                <span class="badge bg-danger">{{ slot.status }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <p class="text-muted mb-0">No examination slots created yet.</p>
+                {% endif %}
+                {% endif %}
+            </div>
+        </div>
+        {% else %}
+        <p class="text-center text-muted">No examinations found.</p>
+        {% endfor %}
+    </div>
+</body>
+
+</html>

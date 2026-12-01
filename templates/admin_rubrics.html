@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Examination Rubrics - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">EMP Admin</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_courses') }}">Courses</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('admin_exams') }}">Examinations</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_examiners') }}">Examiners</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_students') }}">Students</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_bookings') }}">Slots & Bookings</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_results') }}">Results</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Admin)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h3 class="mb-1">Examination Rubrics: {{ exam.examination_name }}</h3>
+                <div>
+                    <span class="badge bg-secondary">Max Marks: {{ exam.maximum_marks }}</span>
+                    <span class="badge bg-info text-dark">Allocated Weightage: {{ current_weightage }}%</span>
+                    <span class="badge bg-{{ 'success' if remaining_weightage > 0 else 'warning text-dark' }}">Remaining
+                        Limit: {{ remaining_weightage }}%</span>
+                </div>
+            </div>
+            <a href="{{ url_for('admin_exams') }}" class="btn btn-secondary btn-sm">Back to Exams</a>
+        </div>
+
+        <div class="card mb-4">
+            <div class="card-header bg-dark text-white">Add Rubric Criterion</div>
+            <div class="card-body">
+                {% if remaining_weightage == 0 %}
+                <div class="alert alert-info py-2 mb-3">
+                    <strong>Note:</strong> All available weightage has been allocated across criteria.
+                </div>
+                {% endif %}
+                <form method="POST" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Criterion Name</label>
+                        <input type="text" name="criterion_name" class="form-control"
+                            placeholder="e.g. Database Schema & Backend" required
+                            {% if remaining_weightage == 0 %}disabled{% endif %}>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Weightage (%) <span class="text-muted small">(Limit: {{
+                                remaining_weightage }}%)</span></label>
+                        <input type="number" step="1" min="1" max="{{ remaining_weightage }}" name="weightage"
+                            class="form-control" placeholder="1 to {{ remaining_weightage }}" required
+                            {% if remaining_weightage == 0 %}disabled{% endif %}>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Maximum Marks</label>
+                        <input type="text" class="form-control bg-light" value="Auto-allocated" readonly tabindex="-1">
+                        <small class="text-muted">({{ exam.maximum_marks }} × Weightage %)</small>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Description</label>
+                        <input type="text" name="description" class="form-control" placeholder="Evaluation guideline"
+                            {% if remaining_weightage == 0 %}disabled{% endif %}>
+                    </div>
+                    <div class="col-12">
+                        <button type="submit" class="btn btn-primary"
+                            {% if remaining_weightage == 0 %}disabled{% endif %}>Add Criterion</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <table class="table table-bordered bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>Rubric ID</th>
+                    <th>Criterion Name</th>
+                    <th>Maximum Marks</th>
+                    <th>Weightage (%)</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in exam.rubrics %}
+                <tr>
+                    <td>{{ r.rubric_id }}</td>
+                    <td>{{ r.criterion_name }}</td>
+                    <td>{{ r.maximum_marks|int }}</td>
+                    <td>{{ r.weightage|int }}%</td>
+                    <td>{{ r.description }}</td>
+                    <td>
+                        <a href="{{ url_for('admin_edit_rubric', rubric_id=r.rubric_id) }}"
+                            class="btn btn-sm btn-warning">Edit</a>
+                        <form method="POST" action="{{ url_for('admin_delete_rubric', rubric_id=r.rubric_id) }}"
+                            class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center">No rubrics added for this examination yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>

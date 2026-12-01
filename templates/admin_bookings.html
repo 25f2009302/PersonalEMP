@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Slots & Bookings - EMP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('admin_dashboard') }}">EMP Admin</a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_courses') }}">Courses</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_exams') }}">Examinations</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_examiners') }}">Examiners</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_students') }}">Students</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="{{ url_for('admin_bookings') }}">Slots &
+                            Bookings</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_results') }}">Results</a></li>
+                </ul>
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><span class="navbar-text text-light me-3">{{ session.get('user_name') }}
+                            (Admin)</span></li>
+                    <li class="nav-item"><a class="btn btn-outline-light btn-sm"
+                            href="{{ url_for('logout') }}">Logout</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container pb-5">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endif %}
+        {% endwith %}
+
+        <h3 class="mb-3">All Examination Slots</h3>
+        <table class="table table-bordered bg-white mb-5">
+            <thead class="table-dark">
+                <tr>
+                    <th>Slot ID</th>
+                    <th>Examination</th>
+                    <th>Examiner</th>
+                    <th>Date & Time</th>
+                    <th>Seats (Avail / Max)</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in slots %}
+                <tr>
+                    <td>{{ s.slot_id }}</td>
+                    <td>{{ s.examination.examination_name }} ({{ s.examination.course.course_code }})</td>
+                    <td>{{ s.examiner.name }}</td>
+                    <td>{{ s.date }} | {{ s.start_time }} - {{ s.end_time }}</td>
+                    <td>{{ s.available_seats }} / {{ s.maximum_student_capacity }}</td>
+                    <td><span class="badge bg-{{ 'success' if s.status == 'Available' else 'secondary' }}">{{ s.status
+                            }}</span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center">No slots created yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <h3 class="mb-3">All Student Bookings & Historical Records</h3>
+        <table class="table table-bordered bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th>Booking ID</th>
+                    <th>Student</th>
+                    <th>Examination</th>
+                    <th>Slot Date & Time</th>
+                    <th>Examiner</th>
+                    <th>Status</th>
+                    <th>Marks & Remarks</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>{{ b.booking_id }}</td>
+                    <td>{{ b.student.name }} ({{ b.student.roll_no or b.student.email }})</td>
+                    <td>{{ b.slot.examination.examination_name }}</td>
+                    <td>{{ b.slot.date }} ({{ b.slot.start_time }} - {{ b.slot.end_time }})</td>
+                    <td>{{ b.slot.examiner.name }}</td>
+                    <td>
+                        <span
+                            class="badge bg-{{ 'primary' if b.status == 'Booked' else ('success' if b.status == 'Completed' else 'danger') }}">
+                            {{ b.status }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if b.evaluated %}
+                        <strong>{{ b.total_marks }} / {{ b.slot.examination.maximum_marks }}</strong><br>
+                        <small class="text-muted">{{ b.remarks }}</small>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if b.status == 'Booked' %}
+                        <a href="{{ url_for('admin_reschedule_booking', booking_id=b.booking_id) }}"
+                            class="btn btn-sm btn-warning">Reschedule</a>
+                        {% else %}
+                        -
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center">No bookings recorded yet.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</body>
+
+</html>
